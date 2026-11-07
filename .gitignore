@@ -1,0 +1,31 @@
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+secrets/
+
+# Environments, caches, and build artifacts
+.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.tmp/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.log
+
+# Backups and private keys
+backups/
+*.pem
+*.key
+*.p12
+*.pfx

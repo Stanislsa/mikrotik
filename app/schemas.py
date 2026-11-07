@@ -1,0 +1,1 @@
+"""Les schémas sont définis dans le package app.schemas; ce module est conservé pour compatibilité documentaire."""

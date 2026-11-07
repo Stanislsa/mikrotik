@@ -1,0 +1,1 @@
+"""Les modèles sont définis dans le package app.models; ce module est conservé pour compatibilité documentaire."""
