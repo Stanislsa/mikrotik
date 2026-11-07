@@ -4,6 +4,7 @@ Routeur pour la gestion des cours.
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.models.user import User
 from app.models.course import Course
 from app.schemas.course import CourseCreate, CourseUpdate
 from app.routers.common import event, current_user, admin_only

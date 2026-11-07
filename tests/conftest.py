@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import os
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -9,14 +10,24 @@ import app.models
 
 @pytest.fixture
 def db_session():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    session = sessionmaker(bind=engine, expire_on_commit=False)()
+    database_url = os.environ.get("TEST_DATABASE_URL")
+    engine = create_engine(database_url or "sqlite://", connect_args={"check_same_thread": False} if not database_url else {}, poolclass=StaticPool if not database_url else None)
+    if not database_url:
+        Base.metadata.create_all(engine)
+        session = sessionmaker(bind=engine, expire_on_commit=False)()
+    else:
+        connection = engine.connect()
+        transaction = connection.begin()
+        session = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint")()
     try:
         yield session
     finally:
         session.close()
-        Base.metadata.drop_all(engine)
+        if not database_url:
+            Base.metadata.drop_all(engine)
+        else:
+            transaction.rollback()
+            connection.close()
         engine.dispose()
 
 

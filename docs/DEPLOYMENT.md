@@ -27,3 +27,9 @@ Les variables `ROUTER_PROTOCOL`, `ROUTER_HOST`, `ROUTER_PORT`, `ROUTER_USERNAME`
 6. Connecter ensuite le MikroTik après diagnostic, sauvegarde et validation explicite des changements.
 
 La configuration Docker Compose existante est une base à adapter pour FreeRADIUS et certificats. Aucun service ne doit être considéré comme opérationnel avant preuve de démarrage et tests.
+
+## Rôles PostgreSQL dans Compose
+
+Compose sépare le rôle administrateur d’initialisation PostgreSQL, le rôle de migration (DDL) et le rôle applicatif (DML uniquement). Le port PostgreSQL n’est pas publié dans la configuration normale; FastAPI ne reçoit que ses paramètres d’exécution. Alembic s’exécute dans un service ponctuel avant FastAPI. Le script scripts/postgres-init/ ne s’applique qu’à l’initialisation d’un volume vide.
+
+Ne réutilisez pas un volume existant sans sauvegarde vérifiée et procédure distincte de migration des rôles. Le script d’initialisation ne met pas à niveau un volume préexistant. Les caractères réservés d’un mot de passe dans une URL PostgreSQL doivent être encodés. Fournissez à Compose un fichier d’environnement configuré localement; .env.example est un modèle, pas un coffre à secrets.

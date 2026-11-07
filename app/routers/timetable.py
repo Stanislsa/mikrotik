@@ -5,6 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.models.user import User
 from app.models.course import Course, TimetableEntry
 from app.models.academic import Group
 from app.schemas.course import TimetableCreate, TimetableUpdate

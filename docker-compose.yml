@@ -3,35 +3,64 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: access_control
-      POSTGRES_USER: access
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?Set POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:?Set APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      MIGRATION_DB_USER: ${MIGRATION_DB_USER:?Set MIGRATION_DB_USER}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Set MIGRATION_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./scripts/postgres-init/01-create-app-roles.sh:/docker-entrypoint-initdb.d/01-create-app-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U access -d access_control"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 20
-  app:
+    networks: [backend]
+    restart: unless-stopped
+  migrate:
     build: .
-    env_file: .env
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    ports:
-      - "127.0.0.1:8000:8000"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set MIGRATION_DATABASE_URL}
     depends_on:
       db:
         condition: service_healthy
+    networks: [backend]
+  app:
+    build: .
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      BOOTSTRAP_ADMIN_MATRICULE: ${BOOTSTRAP_ADMIN_MATRICULE:-admin}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      ROUTER_MODE: ${ROUTER_MODE:-dry_run}
+      ACCESS_EVENT_RETENTION_DAYS: ${ACCESS_EVENT_RETENTION_DAYS:-0}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [frontend, backend]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).read()"]
       interval: 15s
       timeout: 3s
       retries: 3
       start_period: 20s
+    restart: unless-stopped
 volumes:
   postgres_data:
+networks:
+  frontend:
+  backend:
+    internal: true

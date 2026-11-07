@@ -22,3 +22,7 @@ Réseau isolé, comptes fictifs, sauvegarde préalable, accès WinBox de secours
 ## Portée des validations locales
 
 La suite unitaire valide les règles, les sessions simulées, l’authentification locale et l’assemblage des routes. Les migrations sont vérifiées sur une base SQLite temporaire. Ces contrôles ne prouvent pas le fonctionnement d’un routeur réel, de FreeRADIUS ou d’un PostgreSQL de production.
+
+## Vérification PostgreSQL de phase 2
+
+Pour cibler une base PostgreSQL temporaire isolée, définir TEST_DATABASE_URL. Les fixtures utilisent une transaction avec savepoints et annulent les écritures après chaque test. Le test test_postgres_integration.py vérifie notamment l’unicité insensible à la casse. Pour construire l’image de test : docker build -f Dockerfile.test -t controle-acces-tests .; le .dockerignore exclut .env, bases locales, caches et environnements virtuels.
