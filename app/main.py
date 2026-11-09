@@ -26,6 +26,7 @@ from app.routers.exceptions import admin as exceptions_admin
 from app.routers.sessions import admin as sessions_admin
 from app.routers.events import admin as events_admin
 from app.routers.dashboard import admin as dashboard_admin
+from app.routers.radius import api as radius_api
 
 ROOT = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
@@ -93,7 +94,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key.get_secret_value(), session_cookie="access_session", max_age=8 * 60 * 60, same_site="strict", https_only=settings.app_env == "production")
-for route_group in (auth_api, access_api, health_api, users_admin, academic_admin, courses_admin, timetable_admin, exceptions_admin, sessions_admin, events_admin, dashboard_admin):
+for route_group in (auth_api, access_api, health_api, users_admin, academic_admin, courses_admin, timetable_admin, exceptions_admin, sessions_admin, events_admin, dashboard_admin, radius_api):
     app.include_router(route_group)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 

@@ -13,9 +13,9 @@ Installer les dépendances runtime avec `pip install -e .`, ou les dépendances 
 - FastAPI uniquement joignable sur les interfaces prévues.
 - FreeRADIUS version déterminée, certificats et clients strictement limités.
 - Routeur de laboratoire accessible sur réseau de gestion privé.
-- Secrets uniques injectés depuis un gestionnaire ou un fichier local exclu du dépôt.
+- Secrets uniques injectés depuis un gestionnaire ou un fichier local exclu du dépôt. Compose monte le jeton FreeRADIUS en secret fichier; provisionner `.secrets/freeradius_api_token` avec au moins 32 caractères aléatoires, permissions limitées, et ne jamais le committer.
 
-Les variables `ROUTER_PROTOCOL`, `ROUTER_HOST`, `ROUTER_PORT`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_VERIFY_TLS`, `FREERADIUS_HOST`, `FREERADIUS_PORT` et `FREERADIUS_API_TOKEN` préparent l’intégration. Leur présence ne met pas en service un adaptateur réel; la fabrique refuse actuellement `ROUTER_MODE=real`.
+Les variables `ROUTER_PROTOCOL`, `ROUTER_HOST`, `ROUTER_PORT`, `ROUTER_USERNAME`, `ROUTER_PASSWORD`, `ROUTER_VERIFY_TLS`, `FREERADIUS_HOST`, `FREERADIUS_PORT` et `FREERADIUS_API_TOKEN` préparent l’intégration. L’adaptateur REST HTTPS est implémenté, mais la production reste bloquée par le contrôle de démarrage. Le service FreeRADIUS, le TLS interne FastAPI–FreeRADIUS, la gestion des secrets de service et la recette sur le matériel/version ciblés restent à mettre en place avant toute activation.
 
 ## Étapes futures
 

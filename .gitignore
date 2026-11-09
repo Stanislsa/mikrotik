@@ -23,6 +23,7 @@ htmlcov/
 *.sqlite-journal
 *.log
 
+.secrets/
 # Backups and private keys
 backups/
 *.pem

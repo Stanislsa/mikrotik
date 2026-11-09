@@ -1,29 +1,25 @@
-# FreeRADIUS — intégration cible
+# FreeRADIUS — configuration cible de laboratoire
 
-## Fonction
+## Version et modules
 
-FreeRADIUS sera le serveur AAA entre HotSpot et le moteur métier FastAPI. Il n’est pas installé ou configuré dans le projet à ce stade.
+Cible : FreeRADIUS branche 3.2; version stable et image officielle à épingler au build après vérification exacte du tag/digest. Ne pas copier les exemples v4 dans une configuration v3. Les notes officielles annoncent 3.2.10 en juin 2026 avec un accent sécurité; revérifier les avis au build.
 
-## Flux prévu
+Modules nécessaires : listeners auth/accounting, client NAS autorisé explicitement, `rlm_rest` vers FastAPI et politique PAP. Pas de SQL RADIUS direct à PostgreSQL dans cette étape.
 
-- RouterOS HotSpot envoie Authentication-Request à FreeRADIUS; RadSec/TLS est préféré si RouterOS et le serveur le prennent en charge.
-- FreeRADIUS vérifie l’origine NAS, le secret/certificat, le nom d’utilisateur et appelle un endpoint HTTPS interne FastAPI.
-- L’endpoint réutilise l’authentification Argon2 et le moteur `evaluate_access`. Il ne retourne aucun accès par défaut et ne journalise pas le mot de passe.
-- Access-Accept porte une durée limitée à l’échéance métier; Access-Reject couvre identifiants incorrects, compte désactivé, horaire invalide ou panne.
-- Accounting Start/Interim/Stop permet d’enregistrer et de réconcilier l’état réseau. Le Disconnect-Message sert à la révocation si disponible et testé.
+## Délégation PAP
 
-## Compatibilité des mots de passe
+Appeler `rlm_rest` seulement si User-Password est présent. POST URL-encodé (`body = post`) vers `/api/internal/radius/authenticate` avec User-Name, User-Password et attributs NAS requis. Le 200 renvoie des attributs FreeRADIUS v3 au format JSON `control:Auth-Type` et `reply:Session-Timeout`; 401 devient un refus. Ajouter le Bearer de service via un secret d’environnement distinct. TLS utilise le CA interne et vérifie certificat et nom d’hôte; aucune option qui accepte un certificat invalide.
 
-RouterOS HotSpot utilise CHAP par défaut. Un hash Argon2 seul ne permet pas de répondre à un challenge CHAP générique, car le serveur ne connaît pas le mot de passe en clair. Ne pas remplacer Argon2 par un stockage en clair. La méthode portal/PAP sécurisée et RadSec doit être prouvée dans le laboratoire sur la version RouterOS et FreeRADIUS retenue; les identifiants doivent rester dans TLS sur le chemin navigateur et RadSec sur le chemin routeur-RADIUS.
+HTTP 200 signifie accepté uniquement après vérification Argon2, compte actif et décision universitaire; HTTP 401 signifie rejet. Timeout, certificat invalide, connexion impossible, 5xx ou réponse mal formée doivent échouer fermés. Régler et tester le délai REST sous le timeout NAS.
 
-## Mesures de sécurité
+Le mot de passe est transitoire en mémoire. Désactiver auth_goodpass/auth_badpass, détail PAP et tout log du corps REST; ne jamais journaliser User-Password, Authorization ou secret RADIUS. Contrôler la configuration de suppression des secrets pour l’image et version retenues.
 
-- Ne déclarer comme client RADIUS que le hAP depuis son adresse relevée; secret unique fort ou certificat mutuel RadSec.
-- Filtrer UDP/TCP RADIUS selon le transport retenu, éviter Internet public et autoriser seulement les adresses nécessaires.
-- Protéger le REST FastAPI par TLS validé et authentification machine à machine (préférence mTLS); rotation du secret/certificat.
-- Réponses RADIUS fermées par défaut, délais courts, limitation de requêtes et journalisation sans données d’authentification.
-- Stocker secrets/certificats hors dépôt; leur donner des droits fichiers restreints.
+## Accounting et RadSec
 
-## Déploiement
+Envoyer Start/Interim-Update/Stop par POST URL-encodé à `/api/internal/radius/accounting`; HTTP 204 après validation/déduplication. Préserver NAS-Identifier, NAS-IP, Acct-Session-Id, User-Name, Calling-Station-Id, Framed-IP, Session-Time, compteurs et Terminate-Cause.
 
-La version FreeRADIUS, les paquets et le format `rlm_rest` (v3.x/v4.x diffèrent) sont à choisir avant d’écrire une configuration exécutable. Aucune dépendance ou service ne doit être installé/démarré dans cette phase. Tester la configuration avec l’outil de validation de FreeRADIUS, puis utiliser des comptes fictifs dans un laboratoire isolé.
+RouterOS documente RadSec; FreeRADIUS 3.2 prend en charge RADIUS/TLS. Exiger validation CN/SAN mutuelle. RadSec n’est pas activé par cette documentation; UDP ne doit rester que dans le réseau de laboratoire protégé si RadSec est indisponible.
+
+## Validation
+
+Sur le binaire exact : vérification syntaxique FreeRADIUS, puis tests radclient PAP (succès, rejet, API indisponible, certificat invalide, délai, accounting répété). Vérification syntaxique seule ne prouve pas un échange runtime. Aucun démarrage routeur ni réseau réel n’est effectué.

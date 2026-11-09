@@ -9,6 +9,8 @@ Deux modes:
 L'intégration réelle (API RouterOS, REST API, RADIUS) reste à implémenter.
 """
 import asyncio
+import httpx
+from urllib.parse import quote
 from dataclasses import dataclass
 from uuid import uuid4
 from app.core.config import settings
@@ -93,6 +95,66 @@ class MockRouterAdapter(RouterAdapter):
         return ApplyResult(True, True, None, reference, "simulated_revocation_confirmed")
 
 
+
+class RouterOSRestAdapter(RouterAdapter):
+    """RouterOS REST over verified HTTPS. Access grants remain owned by RADIUS."""
+
+    def __init__(self, host: str, port: int, username: str, password: str, verify_tls: bool = True, timeout: float = 3.0):
+        if not verify_tls:
+            raise ValueError("RouterOS REST TLS verification is mandatory")
+        if not host or "/" in host or "://" in host:
+            raise ValueError("ROUTER_HOST must be a hostname or IP without a URL scheme")
+        self.base_url = f"https://{host}:{port}/rest"
+        self.auth = (username, password)
+        self.verify_tls = verify_tls
+        self.timeout = timeout
+
+    def _client(self):
+        return httpx.AsyncClient(base_url=self.base_url, auth=self.auth, verify=self.verify_tls, timeout=self.timeout)
+
+    async def health(self) -> dict:
+        async with self._client() as client:
+            response = await client.get("/system/resource")
+            response.raise_for_status()
+        return {"status": "ok", "mode": "real", "protocol": "rest_https"}
+
+    async def authorize(self, matricule: str, client_ip: str | None = None) -> ApplyResult:
+        return ApplyResult(False, False, None, None, "authorization_owned_by_radius")
+
+    async def active_sessions(self) -> list[dict]:
+        async with self._client() as client:
+            response = await client.get("/ip/hotspot/active")
+            response.raise_for_status()
+            result = response.json()
+        return result if isinstance(result, list) else []
+
+    async def find_active_session(self, username: str, client_ip: str | None, mac_address: str | None) -> str | None:
+        matches = []
+        for item in await self.active_sessions():
+            if item.get("user") != username:
+                continue
+            if client_ip and item.get("address") != client_ip:
+                continue
+            if mac_address and str(item.get("mac-address", "")).upper() != mac_address.upper():
+                continue
+            if item.get(".id"):
+                matches.append(str(item[".id"]))
+        return matches[0] if len(matches) == 1 else None
+
+    async def revoke(self, reference: str | None) -> ApplyResult:
+        if not reference or len(reference) > 80 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*._-" for ch in reference):
+            return ApplyResult(False, False, None, reference, "invalid_router_session_reference")
+        async with self._client() as client:
+            response = await client.delete("/ip/hotspot/active/" + quote(reference, safe="*"))
+            if response.status_code == 404:
+                return ApplyResult(True, True, None, reference, "router_session_already_absent")
+            response.raise_for_status()
+            verify = await client.get("/ip/hotspot/active")
+            verify.raise_for_status()
+            active = verify.json()
+        still_active = isinstance(active, list) and any(str(item.get(".id")) == reference for item in active)
+        return ApplyResult(True, not still_active, None, reference, "router_revocation_confirmed" if not still_active else "router_session_still_active")
+
 def create_router_adapter() -> RouterAdapter:
     """
     Fabrique d'adaptateur selon la configuration ROUTER_MODE.
@@ -104,7 +166,14 @@ def create_router_adapter() -> RouterAdapter:
         return MockRouterAdapter(settings.mock_router_scenario)
     if settings.router_mode == "dry_run":
         return RouterAdapter()
-    raise RuntimeError("ROUTER_MODE=real demande, aucun adaptateur RouterOS réel n'est configuré")
+    if settings.router_mode == "real":
+        if settings.router_protocol != "rest_https":
+            raise RuntimeError("Seul ROUTER_PROTOCOL=rest_https est implémenté")
+        password = settings.router_password.get_secret_value() if settings.router_password else ""
+        if not settings.router_host or not settings.router_username or not password or not settings.router_verify_tls:
+            raise RuntimeError("ROUTER_MODE=real exige hôte, identifiant, mot de passe et TLS vérifié")
+        return RouterOSRestAdapter(settings.router_host, settings.router_port, settings.router_username, password, settings.router_verify_tls)
+    raise RuntimeError("Mode routeur non pris en charge")
 
 
 # Instance globale de l'adaptateur utilisée dans toute l'application

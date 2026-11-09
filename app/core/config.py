@@ -1,5 +1,6 @@
 """Central configuration with validated and masked secrets."""
 import secrets
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
@@ -24,14 +25,16 @@ class Settings(BaseSettings):
     mock_router_scenario: str = "success"
     access_event_retention_days: int = Field(default=0, ge=0)
 
-    router_protocol: Literal["api_ssl", "rest_https"] = "api_ssl"
+    router_protocol: Literal["api_ssl", "rest_https"] = "rest_https"
     router_host: str = ""
-    router_port: int = Field(default=8729, gt=0, le=65535)
+    router_port: int = Field(default=443, gt=0, le=65535)
     router_username: str = ""
     router_password: SecretStr | None = Field(default=None, repr=False)
     router_verify_tls: bool = True
 
     freeradius_api_token: SecretStr | None = Field(default=None, repr=False)
+    freeradius_api_token_file: str = Field(default="", repr=False)
+    radius_tls_proxy_ip: str = ""
     freeradius_host: str = ""
     freeradius_port: int = Field(default=2083, gt=0, le=65535)
 
@@ -47,6 +50,23 @@ class Settings(BaseSettings):
 
         if not password:
             self.bootstrap_admin_password = None
+
+        if self.freeradius_api_token_file:
+            try:
+                file_token = Path(self.freeradius_api_token_file).read_text(encoding="utf-8").strip()
+            except OSError as error:
+                raise ValueError("FREERADIUS_API_TOKEN_FILE cannot be read") from error
+            if not file_token:
+                raise ValueError("FREERADIUS_API_TOKEN_FILE must not be empty")
+            if self.freeradius_api_token and self.freeradius_api_token.get_secret_value() != file_token:
+                raise ValueError("Configure the FreeRADIUS token through one source only")
+            self.freeradius_api_token = SecretStr(file_token)
+
+        if self.freeradius_api_token:
+            token = self.freeradius_api_token.get_secret_value().strip()
+            if len(token) < 32:
+                raise ValueError("FREERADIUS_API_TOKEN must be at least 32 characters")
+            self.freeradius_api_token = SecretStr(token)
 
         if self.app_env == "production":
             secret = self.secret_key.get_secret_value()

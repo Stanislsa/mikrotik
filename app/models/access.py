@@ -1,6 +1,6 @@
 # Imports pour les modèles d'accès et audit
 from datetime import datetime, timezone
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.models.user import now_utc
@@ -61,13 +61,22 @@ class AccessSession(Base):
     router_ref: Mapped[str | None] = mapped_column(String(160), nullable=True)
     network_session_id: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
     nas_identifier: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    nas_ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    input_octets: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    output_octets: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    accounting_session_time: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_accounting_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    acct_terminate_cause: Mapped[str | None] = mapped_column(String(80), nullable=True)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     mac_address: Mapped[str | None] = mapped_column(String(17), nullable=True)
     decision: Mapped[str] = mapped_column(String(20), default="pending")
     network_result: Mapped[str] = mapped_column(String(20), default="unconfirmed")
     close_reason: Mapped[str] = mapped_column(String(200), default="")
     user: Mapped["User"] = relationship()
-    __table_args__ = (Index("ix_sessions_status_started", "status", "started_at"),)
+    __table_args__ = (
+        Index("ix_sessions_status_started", "status", "started_at"),
+        Index("uq_access_sessions_nas_network_session", "nas_identifier", "network_session_id", unique=True),
+    )
 
 
 class AccessEvent(Base):
@@ -89,3 +98,4 @@ class AccessEvent(Base):
     correlation_id: Mapped[str] = mapped_column(String(64), default="")
     details: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, index=True)
+    __table_args__ = (Index("uq_access_events_correlation_id", "correlation_id", unique=True, postgresql_where=text("correlation_id <> ''"), sqlite_where=text("correlation_id <> ''")),)

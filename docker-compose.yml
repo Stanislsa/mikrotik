@@ -39,6 +39,8 @@ services:
       BOOTSTRAP_ADMIN_MATRICULE: ${BOOTSTRAP_ADMIN_MATRICULE:-admin}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       ROUTER_MODE: ${ROUTER_MODE:-dry_run}
+      FREERADIUS_API_TOKEN_FILE: /run/secrets/freeradius_api_token
+      RADIUS_TLS_PROXY_IP: 172.30.240.10
       ACCESS_EVENT_RETENTION_DAYS: ${ACCESS_EVENT_RETENTION_DAYS:-0}
     read_only: true
     tmpfs: [/tmp]
@@ -50,7 +52,13 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    networks: [frontend, backend]
+    networks:
+      frontend: {}
+      backend: {}
+      api_proxy:
+        ipv4_address: 172.30.240.2
+    secrets:
+      - freeradius_api_token
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).read()"]
       interval: 15s
@@ -58,9 +66,81 @@ services:
       retries: 3
       start_period: 20s
     restart: unless-stopped
+  radius-api-tls:
+    image: nginx:1.31.8-alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
+    profiles: [radius-lab]
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,size=8m
+      - /var/run:rw,noexec,nosuid,size=2m
+      - /tmp:rw,noexec,nosuid,size=2m
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./freeradius-lab/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    secrets:
+      - radius_api_cert
+      - radius_api_key
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      api_proxy:
+        ipv4_address: 172.30.240.10
+      radius_lab:
+        aliases: [radius-api]
+    restart: "no"
+  freeradius:
+    build:
+      context: .
+      dockerfile: freeradius-lab/Dockerfile
+    profiles: [radius-lab]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+      - /run/freeradius:rw,noexec,nosuid,size=16m,uid=101,gid=101,mode=0700
+      - /var/log/freeradius:rw,noexec,nosuid,size=8m,uid=101,gid=101,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      RADIUS_LAB_CLIENT_IP: ${RADIUS_LAB_CLIENT_IP:-127.0.0.1}
+    extra_hosts:
+      - "radius-api:172.21.0.2"
+    secrets:
+      - freeradius_api_token
+      - radius_shared_secret
+      - radius_api_ca
+    depends_on:
+      radius-api-tls:
+        condition: service_started
+    networks:
+      - radius_lab
+      - api_proxy
+      - backend
+    restart: "no"
+secrets:
+  freeradius_api_token:
+    file: ${FREERADIUS_API_TOKEN_FILE_SOURCE:-./.secrets/freeradius_api_token}
+  radius_shared_secret:
+    file: ${RADIUS_SHARED_SECRET_FILE_SOURCE:-./.secrets/radius_shared_secret}
+  radius_api_cert:
+    file: ${RADIUS_API_CERT_FILE_SOURCE:-./.secrets/radius-api.crt}
+  radius_api_key:
+    file: ${RADIUS_API_KEY_FILE_SOURCE:-./.secrets/radius-api.key}
+  radius_api_ca:
+    file: ${RADIUS_API_CA_FILE_SOURCE:-./.secrets/radius-api-ca.crt}
 volumes:
   postgres_data:
 networks:
   frontend:
+    internal: true
   backend:
+    internal: true
+  api_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.240.0/24
+  radius_lab:
     internal: true

@@ -36,3 +36,12 @@ def test_secret_values_are_not_in_settings_repr():
     settings = Settings(secret_key=SecretStr(sentinel), _env_file=None)
 
     assert sentinel not in repr(settings)
+
+
+def test_radius_token_file_is_loaded_without_exposing_value(tmp_path):
+    sentinel = "a-unique-test-radius-token-with-at-least-32-bytes"
+    token_file = tmp_path / "radius.token"
+    token_file.write_text(sentinel, encoding="utf-8")
+    settings = Settings(freeradius_api_token_file=str(token_file), _env_file=None)
+    assert settings.freeradius_api_token.get_secret_value() == sentinel
+    assert sentinel not in repr(settings)

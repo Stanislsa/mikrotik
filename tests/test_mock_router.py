@@ -1,7 +1,7 @@
 import asyncio
 import pytest
 from app.config import settings
-from app.router_adapter import MockRouterAdapter, RouterAdapter, create_router_adapter
+from app.router_adapter import MockRouterAdapter, RouterAdapter, RouterOSRestAdapter, create_router_adapter
 
 
 def test_mock_success_confirms_authorization_and_revoke():
@@ -49,5 +49,16 @@ def test_factory_selects_only_implemented_safe_modes(monkeypatch):
     assert isinstance(create_router_adapter(), MockRouterAdapter)
 
     monkeypatch.setattr(settings, "router_mode", "real")
-    with pytest.raises(RuntimeError, match="aucun adaptateur RouterOS réel"):
-        create_router_adapter()
+    monkeypatch.setattr(settings, "router_protocol", "rest_https")
+    monkeypatch.setattr(settings, "router_host", "router.invalid")
+    monkeypatch.setattr(settings, "router_username", "lab-user")
+    monkeypatch.setattr(settings, "router_password", __import__("pydantic").SecretStr("lab-password"))
+    monkeypatch.setattr(settings, "router_verify_tls", True)
+    adapter = create_router_adapter()
+    assert isinstance(adapter, RouterOSRestAdapter)
+    result = asyncio.run(adapter.authorize("DEMO-001"))
+    assert result.detail == "authorization_owned_by_radius"
+
+def test_routeros_rest_requires_verified_https():
+    with pytest.raises(ValueError, match="TLS verification"):
+        RouterOSRestAdapter("router.invalid", 443, "lab", "secret", verify_tls=False)
