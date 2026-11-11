@@ -7,13 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, verify_password, role_names
 from app.models import AccessEvent, AccessSession, User
 from app.schemas.user import LoginInput
 from app.services import evaluate_access
-from app.adapters import safe_authorize
+from app.adapters import safe_authorize, safe_revoke
 from app.adapters.router_adapter import router as network_router
-from app.routers.common import event, current_user
+from app.routers.common import event, current_user, revoke_user_sessions
 
 api = APIRouter(prefix="/api/auth")
 attempts: dict[str, list[float]] = {}
@@ -77,7 +77,6 @@ async def login(data: LoginInput, request: Request, db: Session = Depends(get_db
 @api.post("/logout")
 async def logout(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Déconnexion d'un utilisateur."""
-    from app.routers.common import current_user, revoke_user_sessions, safe_revoke
     session_id = request.session.get("access_session_id")
     session = db.query(AccessSession).filter(AccessSession.id == session_id, AccessSession.user_id == user.id, AccessSession.status.in_(["active", "pending", "revoke_pending"])).first() if session_id else None
     if session:
@@ -106,7 +105,6 @@ async def logout(request: Request, user: User = Depends(current_user), db: Sessi
 @api.get("/csrf")
 def csrf_token(request: Request, user: User = Depends(current_user)):
     """Obtient le jeton CSRF."""
-    from app.routers.common import current_user
     token = request.session.get("csrf_token")
     if not token:
         token = secrets.token_urlsafe(32)
@@ -117,5 +115,4 @@ def csrf_token(request: Request, user: User = Depends(current_user)):
 @api.get("/me")
 def me(user: User = Depends(current_user)):
     """Informations sur l'utilisateur courant."""
-    from app.core.security import role_names
     return {"id": user.id, "matricule": user.matricule, "first_name": user.first_name, "last_name": user.last_name, "user_type": user.user_type, "roles": sorted(role_names(user))}

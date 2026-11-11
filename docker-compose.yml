@@ -40,7 +40,7 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       ROUTER_MODE: ${ROUTER_MODE:-dry_run}
       FREERADIUS_API_TOKEN_FILE: /run/secrets/freeradius_api_token
-      RADIUS_TLS_PROXY_IP: 172.30.240.10
+      RADIUS_TLS_PROXY_IP: 172.30.251.10
       ACCESS_EVENT_RETENTION_DAYS: ${ACCESS_EVENT_RETENTION_DAYS:-0}
     read_only: true
     tmpfs: [/tmp]
@@ -56,7 +56,7 @@ services:
       frontend: {}
       backend: {}
       api_proxy:
-        ipv4_address: 172.30.240.2
+        ipv4_address: 172.30.251.2
     secrets:
       - freeradius_api_token
     healthcheck:
@@ -66,6 +66,18 @@ services:
       retries: 3
       start_period: 20s
     restart: unless-stopped
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    environment:
+      APP_ENV: development
+      DATABASE_URL: sqlite:///test.db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    profiles: [test]
   radius-api-tls:
     image: nginx:1.31.8-alpine@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11
     profiles: [radius-lab]
@@ -87,7 +99,7 @@ services:
         condition: service_healthy
     networks:
       api_proxy:
-        ipv4_address: 172.30.240.10
+        ipv4_address: 172.30.251.10
       radius_lab:
         aliases: [radius-api]
     restart: "no"
@@ -104,9 +116,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
-      RADIUS_LAB_CLIENT_IP: ${RADIUS_LAB_CLIENT_IP:-127.0.0.1}
-    extra_hosts:
-      - "radius-api:172.21.0.2"
+      RADIUS_LAB_CLIENT_IP: ${RADIUS_LAB_CLIENT_IP:-192.168.88.1}
     secrets:
       - freeradius_api_token
       - radius_shared_secret
@@ -116,9 +126,10 @@ services:
         condition: service_started
     networks:
       - radius_lab
-      - api_proxy
       - backend
-    restart: "no"
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
 secrets:
   freeradius_api_token:
     file: ${FREERADIUS_API_TOKEN_FILE_SOURCE:-./.secrets/freeradius_api_token}
@@ -141,6 +152,8 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: 172.30.240.0/24
+        - subnet: 172.30.251.0/24
   radius_lab:
-    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.252.0/24
