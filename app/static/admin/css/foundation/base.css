@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--color-background); scroll-behavior: smooth; }
+body.admin-page { min-height: 100vh; margin: 0; background: radial-gradient(ellipse at 80% -15%, #eaf0ff 0, transparent 35%), var(--color-background); color: var(--color-text); font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif; }
+.admin-page [hidden] { display: none !important; }
+.admin-page h1, .admin-page h2, .admin-page h3, .admin-page p { margin-top: 0; }
+.admin-page a { color: inherit; text-decoration: none; }
+.admin-page button, .admin-page input, .admin-page select, .admin-page textarea { font: inherit; }
+.admin-page button { cursor: pointer; }
+.admin-page button:disabled { cursor: not-allowed; opacity: .5; }
+.admin-page :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.admin-page ::selection { color: #fff; background: var(--color-primary); }
+.admin-page button, .admin-page a, .admin-page input, .admin-page select { -webkit-tap-highlight-color: transparent; }
+.admin-page button:active:not(:disabled) { transform: translateY(1px); }
+.admin-page button, .admin-page a, .admin-page input, .admin-page select { transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast); }

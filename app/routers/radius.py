@@ -32,9 +32,6 @@ def require_https(request: Request):
     if request.url.scheme == "https":
         return
     client_ip = request.client.host if request.client else ""
-    # Allow HTTP from backend network for lab testing
-    if client_ip.startswith("172.30.240.") or client_ip.startswith("172.20.0."):
-        return
     forwarded_https = request.headers.get("x-forwarded-proto", "").lower() == "https"
     if not (
         forwarded_https
@@ -96,6 +93,25 @@ def _validate_payload(model, values: dict):
 
 def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def _parse_radius_event_timestamp(value):
+    """Accept ISO-8601 and FreeRADIUS 3.2 body=post date values."""
+    if not isinstance(value, str):
+        return value
+    raw = value.strip()
+    if raw.isdigit():
+        return datetime.fromtimestamp(int(raw), tz=timezone.utc)
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        pass
+    for zone in ("UTC", "GMT"):
+        suffix = f" {zone}"
+        if raw.endswith(suffix):
+            parsed = datetime.strptime(raw[:-len(suffix)], "%b %d %Y %H:%M:%S")
+            return parsed.replace(tzinfo=timezone.utc)
+    return value
 
 
 @api.post("/authenticate")
@@ -191,7 +207,9 @@ async def accounting(request: Request, db: Session = Depends(get_db)):
         "nas_ip_address": fields.get("NAS-IP-Address", fields.get("nas_ip_address")),
         "acct_session_id": fields.get("Acct-Session-Id", fields.get("acct_session_id")),
         "acct_status_type": fields.get("Acct-Status-Type", fields.get("acct_status_type")),
-        "event_timestamp": fields.get("Event-Timestamp", fields.get("event_timestamp")),
+        "event_timestamp": _parse_radius_event_timestamp(
+            fields.get("Event-Timestamp", fields.get("event_timestamp"))
+        ),
         "acct_session_time": number("Acct-Session-Time", fields.get("acct_session_time")),
         "framed_ip_address": fields.get("Framed-IP-Address", fields.get("framed_ip_address")),
         "calling_station_id": fields.get("Calling-Station-Id", fields.get("calling_station_id")),

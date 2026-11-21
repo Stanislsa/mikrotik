@@ -21,5 +21,9 @@ class AccessExceptionCreate(BaseModel):
 
 
 class AccessExceptionUpdate(BaseModel):
-    """Données pour modifier une exception (statut uniquement)."""
-    status: str
+    """Données modifiables d'une exception d'accès."""
+    status: str | None = None
+    action: str | None = None
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+    reason: str | None = Field(default=None, min_length=3, max_length=200)

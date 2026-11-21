@@ -1,0 +1,5 @@
+/* Feuille dédiée à la consultation et la révocation des sessions. */
+[data-page="sessions"] .page-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+[data-page="sessions"] .page-tools .search-input { min-width: 220px; }
+[data-page="sessions"] .data-panel { overflow: hidden; }
+@media (max-width: 560px) { [data-page="sessions"] .page-tools { align-items: stretch; flex-direction: column; } [data-page="sessions"] .page-tools .search-input { width: 100%; min-width: 0; } }

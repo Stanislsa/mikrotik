@@ -13,6 +13,21 @@ from app.routers.common import event, current_user, admin_only, revoke_ineligibl
 admin = APIRouter(prefix="/api/admin", tags=["academic"])
 
 
+@admin.get("/programs")
+def list_programs(_actor: User = Depends(admin_only), db: Session = Depends(get_db)):
+    return [{"id": x.id, "code": x.code, "name": x.name, "status": x.status} for x in db.query(Program).order_by(Program.name).all()]
+
+
+@admin.get("/levels")
+def list_levels(_actor: User = Depends(admin_only), db: Session = Depends(get_db)):
+    return [{"id": x.id, "program_id": x.program_id, "program_name": x.program.name, "name": x.name, "status": x.status} for x in db.query(Level).join(Program).order_by(Program.name, Level.name).all()]
+
+
+@admin.get("/groups")
+def list_groups(_actor: User = Depends(admin_only), db: Session = Depends(get_db)):
+    return [{"id": x.id, "level_id": x.level_id, "level_name": x.level.name, "program_name": x.level.program.name, "name": x.name, "academic_year": x.academic_year, "status": x.status} for x in db.query(Group).join(Level).join(Program).order_by(Program.name, Level.name, Group.name).all()]
+
+
 @admin.post("/programs", status_code=201)
 def create_program(data: dict, actor: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Crée un nouveau programme."""

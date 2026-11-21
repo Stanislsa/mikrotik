@@ -1,7 +1,61 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administration — Accès campus</title><link rel="stylesheet" href="/static/style.css"></head>
-<body class="wide"><header><div><div class="brand">UNIVERSITÉ <span>ADMINISTRATION</span></div><h1>Contrôle d’accès</h1></div><a href="/">Portail étudiant</a></header>
-<section id="admin-login" class="card"><h2>Connexion administrateur</h2><form id="login"><label>Matricule</label><input name="matricule" required><label>Mot de passe</label><input name="password" type="password" required><button>Se connecter</button></form></section>
-<div id="workspace" hidden><div id="message" class="notice" hidden></div><div class="stats" id="stats"></div><nav><button data-view="users">Comptes</button><button data-view="programs">Formations</button><button data-view="levels">Niveaux</button><button data-view="groups">Groupes</button><button data-view="courses">Cours / TP</button><button data-view="timetable">Horaires</button><button data-view="exceptions">Exceptions</button><button data-view="sessions">Sessions</button><button data-view="events">Journal</button><button id="logout" class="secondary">Déconnexion</button></nav>
-<section class="card"><div class="row"><h2 id="view-title">Comptes</h2><input id="search" placeholder="Rechercher un matricule"><button id="refresh" class="secondary">Actualiser</button></div><div id="table-wrap"></div></section>
-<section class="card"><h2 id="form-title">Ajouter un compte</h2><form id="create-form"></form></section></div><script src="/static/admin.js" defer></script></body></html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101d36">
+  <title>Administration — Campus Connect</title>
+  <link rel="stylesheet" href="/static/admin/css/foundation/variables.css">
+  <link rel="stylesheet" href="/static/admin/css/foundation/base.css">
+  <link rel="stylesheet" href="/static/admin/css/layout/layout.css">
+  <link rel="stylesheet" href="/static/admin/css/components/components.css">
+  <link rel="stylesheet" href="/static/admin/css/pages/pages.css">
+  <link rel="stylesheet" href="/static/admin/css/polish.css">
+  <link id="page-stylesheet" rel="stylesheet" disabled>
+</head>
+<body class="admin-page">
+  <section id="session-gate" class="session-gate" aria-live="polite">
+    <div id="gate-content"><div class="loader" aria-label="Chargement"></div><p>Vérification de votre session…</p></div>
+  </section>
+
+  <div id="workspace" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Navigation de l’administration">
+      <a class="sidebar-brand" href="/admin/dashboard" aria-label="Campus Connect, accueil"><span class="brand-mark">C</span><span class="brand-name">CAMPUS<span class="brand-light">CONNECT</span></span></a>
+      <div class="side-label">ESPACE DE GESTION</div>
+      <nav class="side-nav" aria-label="Navigation principale">
+        <a data-view="dashboard" href="/admin/dashboard"><span class="nav-icon" aria-hidden="true">⌂</span><span>Vue d’ensemble</span></a>
+        <div class="side-label">UNIVERSITÉ</div>
+        <a data-view="users" href="/admin/users"><span class="nav-icon" aria-hidden="true">◉</span><span>Utilisateurs</span></a>
+        <a data-view="teachers" href="/admin/teachers"><span class="nav-icon" aria-hidden="true">♙</span><span>Enseignants</span></a>
+        <a data-view="rooms" href="/admin/rooms"><span class="nav-icon" aria-hidden="true">▦</span><span>Salles</span></a>
+        <a data-view="programs" href="/admin/programs"><span class="nav-icon" aria-hidden="true">▤</span><span>Programmes</span></a>
+        <a data-view="levels" href="/admin/levels"><span class="nav-icon" aria-hidden="true">↗</span><span>Niveaux</span></a>
+        <a data-view="groups" href="/admin/groups"><span class="nav-icon" aria-hidden="true">♧</span><span>Groupes</span></a>
+        <a data-view="courses" href="/admin/courses"><span class="nav-icon" aria-hidden="true">▣</span><span>Cours</span></a>
+        <a data-view="timetable" href="/admin/timetable"><span class="nav-icon" aria-hidden="true">▦</span><span>Emploi du temps</span></a>
+        <div class="side-label">CONTRÔLE D’ACCÈS</div>
+        <a data-view="exceptions" href="/admin/exceptions"><span class="nav-icon" aria-hidden="true">◇</span><span>Exceptions</span></a>
+        <a data-view="sessions" href="/admin/sessions"><span class="nav-icon" aria-hidden="true">◷</span><span>Sessions</span></a>
+        <a data-view="events" href="/admin/events"><span class="nav-icon" aria-hidden="true">≡</span><span>Événements</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a href="/" class="portal-link"><span aria-hidden="true">↗</span><span>Portail étudiant</span></a>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <button id="sidebar-toggle" class="icon-button sidebar-toggle" type="button" aria-label="Rétracter le menu" aria-expanded="true" aria-controls="sidebar">☰</button>
+        <div class="breadcrumb"><span>Administration</span><span class="crumb-sep" aria-hidden="true">/</span><strong id="breadcrumb-current">Vue d’ensemble</strong></div>
+        <div class="topbar-right"><span class="secure-label"><span class="secure-dot"></span> Session sécurisée</span><span class="avatar" id="user-avatar" aria-hidden="true">?</span><div class="user-summary"><strong id="user-name">—</strong><span id="user-role">—</span></div><button id="logout" class="button-secondary header-logout" type="button">Déconnexion</button></div>
+      </header>
+      <div class="content-area">
+        <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+        <div id="page-outlet" tabindex="-1"></div>
+      </div>
+      <footer class="app-footer"><span>Campus Connect · Administration</span><span>Contrôle d’accès universitaire</span></footer>
+    </main>
+  </div>
+  <script type="module" src="/static/admin/js/main.js"></script>
+</body>
+</html>

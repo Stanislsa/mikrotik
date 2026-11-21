@@ -1,0 +1,48 @@
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  color: #1b2a40;
+  background: #f4f7fb;
+
+  --color-navy: #101d36;
+  --color-navy-soft: #192b4a;
+  --color-primary: #315ee8;
+  --color-primary-hover: #244ac3;
+  --color-cyan: #27b9d5;
+  --color-background: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-text: #1b2a40;
+  --color-muted: #78869b;
+  --color-border: #e5eaf1;
+  --color-border-strong: #d3dbe7;
+  --color-success: #16835b;
+  --color-success-bg: #eaf8f1;
+  --color-warning: #98640b;
+  --color-warning-bg: #fff6e2;
+  --color-danger: #b33a48;
+  --color-danger-bg: #fff0f1;
+  --color-info: #3159aa;
+  --color-info-bg: #eef3ff;
+  --color-cyan-soft: #e7f8fb;
+  --color-sidebar-text: #aebbd0;
+  --color-sidebar-label: #8191a9;
+  --color-focus: #51bddb;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 3px 14px #182c4a0a;
+  --shadow-card-hover: 0 9px 24px #182c4a12;
+  --shadow-float: 0 16px 50px #182c4a20;
+  --transition-fast: 150ms ease;
+  --transition-layout: 220ms cubic-bezier(.2,.7,.2,1);
+  --sidebar-width: 254px;
+  --sidebar-collapsed-width: 76px;
+}

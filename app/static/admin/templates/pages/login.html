@@ -1,0 +1,8 @@
+<template>
+  <a class="sidebar-brand gate-brand" href="/"><span class="brand-mark">C</span><span class="brand-name">CAMPUS CONNECT</span></a>
+  <section class="gate-card login-card" data-page="login"><p class="eyebrow">ESPACE SÉCURISÉ</p><h1>Connexion administrateur</h1><p>Connectez-vous avec votre matricule universitaire.</p>
+    <p class="login-error" role="alert" data-slot="error" hidden></p>
+    <form class="login-form" data-slot="form"><label for="admin-matricule">Matricule</label><input id="admin-matricule" name="matricule" autocomplete="username" required maxlength="80"><label for="admin-password">Mot de passe</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required><label class="password-toggle"><input type="checkbox" data-action="toggle-password">Afficher le mot de passe</label><button class="login-submit" type="submit">Se connecter</button></form>
+    <a class="login-back" href="/">Retour au portail étudiant</a>
+  </section>
+</template>

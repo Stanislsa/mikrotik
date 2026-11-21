@@ -1,0 +1,15 @@
+/* Styles dédiés à l’authentification d’administration. */
+.login-card { width: min(100%, 430px); justify-items: stretch; padding: 31px; text-align: left; }
+.login-card h1 { margin: 0; color: #1c293d; font-size: 23px; }
+.login-card > p:not(.eyebrow):not(.login-error) { margin: 8px 0 18px; line-height: 1.55; }
+.login-form { display: grid; gap: 7px; }
+.login-form label:not(.password-toggle) { margin-top: 8px; color: #536177; font-size: 11px; font-weight: 650; }
+.login-form input:not([type="checkbox"]) { min-height: 42px; margin-bottom: 7px; }
+.login-form .login-submit { min-height: 42px; margin-top: 8px; box-shadow: 0 6px 15px #315ee82b; }
+.login-form .login-submit .loading-state { min-height: 24px; flex-direction: row; padding: 0; color: white; }
+.login-form .login-submit .loader { width: 15px; height: 15px; border-color: #ffffff66; border-top-color: white; }
+.password-toggle { display: flex !important; align-items: center; gap: 8px; margin: 3px 0 4px !important; color: #65738a !important; font-size: 10px !important; font-weight: 500 !important; }
+.password-toggle input { width: 14px; min-height: 14px; height: 14px; margin: 0; }
+.login-error { padding: 9px 11px; border-radius: var(--radius-sm); color: var(--color-danger) !important; background: var(--color-danger-bg); font-size: 11px !important; }
+.login-back { margin-top: 17px; color: var(--color-primary); font-size: 10px; }
+@media (max-width: 560px) { .login-card { padding: 24px; } }

@@ -8,6 +8,7 @@ from app.schemas.academic import GroupCreate, GroupUpdate, ProgramUpdate, LevelU
 from app.schemas.course import CourseCreate, CourseUpdate, TimetableCreate, TimetableUpdate
 from app.schemas.access import AccessExceptionCreate, AccessExceptionUpdate
 from app.schemas.event import EventView
+from app.schemas.room import RoomCreate, RoomUpdate, RoomView
 
 __all__ = [
     "LoginInput",
@@ -25,4 +26,7 @@ __all__ = [
     "AccessExceptionCreate",
     "AccessExceptionUpdate",
     "EventView",
+    "RoomCreate",
+    "RoomUpdate",
+    "RoomView",
 ]

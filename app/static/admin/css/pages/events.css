@@ -1,0 +1,5 @@
+/* Feuille dédiée au journal et à ses filtres. */
+[data-page="events"] .page-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+[data-page="events"] .page-tools .search-input { min-width: 220px; }
+[data-page="events"] .data-panel { overflow: hidden; }
+@media (max-width: 560px) { [data-page="events"] .page-tools { align-items: stretch; flex-direction: column; } [data-page="events"] .page-tools .search-input { width: 100%; min-width: 0; } }

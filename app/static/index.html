@@ -1,5 +1,49 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accès Internet — Université</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><main class="card"><div class="brand">UNIVERSITÉ <span>RÉSEAU CAMPUS</span></div><h1>Accès Internet</h1><p class="muted">Connectez-vous avec votre matricule universitaire.</p>
-<form id="login"><label for="matricule">Matricule</label><input id="matricule" name="matricule" autocomplete="username" required maxlength="80"><label for="password">Mot de passe</label><input id="password" name="password" type="password" autocomplete="current-password" required><button>Se connecter</button></form>
-<section id="result" class="notice" hidden aria-live="polite"></section><button id="logout" class="secondary" hidden>Se déconnecter</button><p class="foot">Une connexion éligible ne devient active qu’après confirmation du réseau.</p><a href="/admin">Administration</a></main><script src="/static/portal.js" defer></script></body></html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10203b">
+  <title>Campus Connect — Accès étudiant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="portal-page">
+  <main class="portal-layout">
+    <aside class="portal-intro" aria-label="Campus Connect">
+      <a class="portal-brand" href="/" aria-label="Campus Connect, accueil">
+        <span class="portal-mark" aria-hidden="true">C</span>
+        <span>CAMPUS<span class="portal-brand-light">CONNECT</span></span>
+      </a>
+      <div class="portal-intro-copy">
+        <p class="portal-eyebrow">RÉSEAU UNIVERSITAIRE</p>
+        <h2>Un accès simple.<br>Un réseau maîtrisé.</h2>
+        <p>Connectez-vous avec votre compte étudiant pour vérifier vos droits d’accès au réseau du campus.</p>
+      </div>
+      <div class="portal-network"><span class="portal-network-dot"></span>Contrôle d’accès du campus</div>
+      <div class="portal-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+    </aside>
+
+    <section class="portal-main" aria-labelledby="portal-title">
+      <div class="portal-card">
+        <p class="portal-eyebrow portal-card-eyebrow">ESPACE ÉTUDIANT</p>
+        <h1 id="portal-title">Connexion au réseau</h1>
+        <p class="portal-subtitle">Saisissez votre matricule et votre mot de passe universitaire.</p>
+
+        <form id="login" class="portal-form">
+          <label for="matricule">Matricule</label>
+          <input id="matricule" name="matricule" autocomplete="username" required maxlength="80" placeholder="Ex. SI2026001">
+          <label for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Votre mot de passe">
+          <button class="portal-submit" type="submit"><span>Se connecter</span><span aria-hidden="true">→</span></button>
+        </form>
+
+        <section id="result" class="notice" hidden aria-live="polite"></section>
+        <button id="logout" class="portal-logout" type="button" hidden>Se déconnecter</button>
+        <p class="portal-footnote">L’accès dépend de votre statut et des créneaux associés à votre groupe.</p>
+      </div>
+      <footer class="portal-footer"><span>Campus Connect · Réseau universitaire</span><a href="/admin">Administration</a></footer>
+    </section>
+  </main>
+  <script src="/static/portal.js" defer></script>
+</body>
+</html>

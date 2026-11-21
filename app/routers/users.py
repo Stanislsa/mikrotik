@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import hash_password, assign_role, role_names
 from app.models.academic import Group
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.user import UserCreate, UserUpdate
 from app.routers.common import event, current_user, admin_only, revoke_user_sessions
 
@@ -50,11 +50,21 @@ async def update_user(user_id: int, data: UserUpdate, actor: User = Depends(admi
     values = data.model_dump(exclude_unset=True)
     if values.get("user_type") not in (None, "student", "staff") or values.get("status") not in (None, "active", "disabled"):
         raise HTTPException(422, "Valeur invalide")
+    if values.get("role") not in (None, "user", "admin", "schedule_manager"):
+        raise HTTPException(422, "Rôle invalide")
     if values.get("group_id") and not db.get(Group, values["group_id"]):
         raise HTTPException(422, "Groupe introuvable")
-    revoke_sessions = any(values.get(key, getattr(record, key)) != getattr(record, key) for key in ("status", "group_id", "user_type"))
+    requested_role = values.pop("role", None)
+    current_roles = role_names(record)
+    role_changed = requested_role is not None and current_roles != {requested_role}
+    revoke_sessions = role_changed or any(values.get(key, getattr(record, key)) != getattr(record, key) for key in ("status", "group_id", "user_type"))
     for key, value in values.items():
         setattr(record, key, value)
+    if role_changed:
+        record.roles.clear()
+        db.flush()
+        assign_role(db, record, requested_role)
+        values["role"] = requested_role
     if revoke_sessions:
         record.session_version += 1
         await revoke_user_sessions(db, record, actor.id, "account_policy_changed")

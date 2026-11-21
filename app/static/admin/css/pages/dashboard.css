@@ -1,0 +1,15 @@
+/* Styles propres aux indicateurs et panneaux du tableau de bord. */
+.dashboard-page .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 14px; }
+.dashboard-page .stat { position: relative; min-height: 106px; overflow: hidden; padding: 18px 19px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: linear-gradient(145deg, #fff 15%, #fbfcff); box-shadow: var(--shadow-card); }
+.dashboard-page .stat::after { position: absolute; top: 13px; right: 14px; width: 29px; height: 29px; border-radius: 9px; background: var(--color-info-bg); content: ""; opacity: .75; }
+.dashboard-page .stat:nth-child(2)::after { background: var(--color-warning-bg); } .dashboard-page .stat:nth-child(3)::after { background: var(--color-success-bg); } .dashboard-page .stat:nth-child(4)::after { background: var(--color-cyan-soft); }
+.dashboard-page .stat b { display: block; margin-bottom: 7px; color: #1c293d; font-size: 24px; letter-spacing: -.04em; }
+.dashboard-page .stat span { color: #8490a3; font-size: 10px; line-height: 1.45; }
+.dashboard-page .router-panel { position: relative; margin-top: 15px; padding: 20px 22px; overflow: hidden; }
+.dashboard-page .router-panel::before { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: linear-gradient(var(--color-primary), var(--color-cyan)); content: ""; }
+.dashboard-page .router-panel h2 { margin-bottom: 9px; font-size: 14px; } .dashboard-page .router-panel p { margin-bottom: 0; color: var(--color-muted); font-size: 11px; }
+.dashboard-page .network-health { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dashboard-page .recent-panel, .dashboard-page .quick-panel { margin-top: 17px; padding: 18px; }
+.dashboard-page .recent-panel h2, .dashboard-page .quick-panel h2 { margin-bottom: 12px; color: #26344a; font-size: 14px; }
+.dashboard-page .quick-action { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: flex-start; margin: 3px 5px 3px 0; padding: 10px 12px; text-align: left; }
+@media (max-width: 760px) { .dashboard-page .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } .dashboard-page .stat { padding: 14px; } .dashboard-page .stat b { font-size: 21px; } .dashboard-page .recent-panel, .dashboard-page .quick-panel { padding: 14px; } }

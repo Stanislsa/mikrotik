@@ -29,6 +29,7 @@ class UserUpdate(BaseModel):
     user_type: str | None = None
     group_id: int | None = None
     status: str | None = None
+    role: str | None = None
 
 
 class UserView(ORMModel):

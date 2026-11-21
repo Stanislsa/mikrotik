@@ -1,0 +1,182 @@
+/* Couche de finition partagée pour une interface plus lisible et cohérente. */
+.admin-page {
+  --shadow-card: 0 2px 8px #15274608, 0 12px 30px #15274608;
+  --shadow-card-hover: 0 5px 16px #1527460d, 0 18px 38px #1527460c;
+  --shadow-float: 0 24px 70px #101d3640;
+}
+
+.admin-page { font-size: 14px; }
+.admin-page .content-area { padding-top: 32px; }
+.admin-page .page-heading { margin-bottom: 24px; }
+.admin-page .eyebrow { color: #627697; font-size: 10px; letter-spacing: .14em; }
+.admin-page .page-heading h1 { font-size: clamp(25px, 2vw, 30px); letter-spacing: -.035em; }
+.admin-page .page-description { color: #6f7f96; font-size: 12px; }
+
+.admin-page button { min-height: 38px; padding: 9px 14px; font-size: 12px; }
+.admin-page .button-secondary { border-color: #d9e1ed; }
+.admin-page input,
+.admin-page select,
+.admin-page textarea { min-height: 42px; padding: 10px 12px; font-size: 13px; }
+.admin-page label { margin-bottom: 7px; color: #465873; font-size: 12px; }
+
+.admin-page .panel { border-color: #e1e7f0; border-radius: 12px; }
+.admin-page .table-scroll th { padding: 14px 16px; font-size: 10px; }
+.admin-page .table-scroll td { padding: 14px 16px; font-size: 12px; }
+.admin-page .resource-toolbar { min-height: 68px; padding: 15px 18px; }
+.admin-page .resource-count { font-size: 12px; }
+
+.level-badge-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.level-badge { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 10px; font-weight: 750; line-height: 1.2; white-space: nowrap; }
+.level-badge-detail { color: #52647e; font-size: 11px; }
+.level-l1 { color: #145b8a; border-color: #c4e5f7; background: #eaf7fd; }
+.level-l2 { color: #17635c; border-color: #bde9dc; background: #e8f8f2; }
+.level-l3 { color: #5840a0; border-color: #d8cdf9; background: #f1edff; }
+.level-l4 { color: #87521a; border-color: #f0d8b8; background: #fff5e8; }
+.level-l5 { color: #95445f; border-color: #f1cbd8; background: #fff0f5; }
+.level-m1 { color: #8a570d; border-color: #f2dfad; background: #fff8df; }
+.level-m2 { color: #a23c56; border-color: #f4c8d0; background: #fff0f2; }
+.level-doctorate { color: #344d8b; border-color: #cbd8f4; background: #eef3ff; }
+.level-other { color: #53647b; border-color: #dce4ed; background: #f3f6f9; }
+
+.admin-page .app-modal {
+  width: min(660px, calc(100vw - 32px));
+  padding: 26px;
+  border: 1px solid #e1e7f0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+}
+.admin-page .app-modal h2 { margin-bottom: 21px; padding-bottom: 15px; font-size: 19px; }
+.admin-page .app-modal > .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+.admin-page .app-modal > .form-grid > button[type="submit"] {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-width: 150px;
+  margin-top: 2px;
+}
+.admin-page .app-modal > .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f5;
+}
+.admin-page .confirm-dialog { border-radius: 14px; }
+
+.resource-page[data-page='timetable'] .timetable-calendar {
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.timetable-calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(180deg, #fff, #fbfcff);
+}
+.timetable-calendar-title { display: grid; gap: 3px; }
+.timetable-calendar-title strong { color: #253750; font-size: 14px; }
+.timetable-calendar-title span { color: var(--color-muted); font-size: 11px; }
+.timetable-calendar-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.timetable-calendar-controls button { min-height: 34px; padding: 7px 10px; font-size: 10px; }
+.timetable-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.timetable-day { min-width: 0; min-height: 184px; border-right: 1px solid #edf1f6; border-bottom: 1px solid #edf1f6; background: #fff; }
+.timetable-day:nth-child(7n) { border-right: 0; }
+.timetable-day-heading { min-height: 43px; padding: 12px 9px; border-bottom: 1px solid #edf1f6; color: #536780; background: #fafbfd; font-size: 10px; font-weight: 700; text-align: center; }
+.timetable-day-events { display: grid; align-content: start; gap: 8px; padding: 9px; }
+.timetable-day-empty { padding-top: 8px; color: #9aa6b6; font-size: 10px; text-align: center; }
+.timetable-event { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 9px; border-left: 3px solid #7184a3; border-radius: 7px; color: #30435d; background: #f3f6fa; }
+.timetable-event time { color: #53647d; font-size: 9px; font-weight: 750; }
+.timetable-event-course { width: 100%; color: #2c405c; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+.timetable-event-room { color: #6e7e94; font-size: 9px; }
+.timetable-event[data-level='L1'] { border-color: #2191c4; background: #eaf7fd; }
+.timetable-event[data-level='L2'] { border-color: #24947f; background: #e8f8f2; }
+.timetable-event[data-level='L3'] { border-color: #8462d5; background: #f1edff; }
+.timetable-event[data-level='L4'] { border-color: #d78b36; background: #fff5e8; }
+.timetable-event[data-level='L5'] { border-color: #cf6b8b; background: #fff0f5; }
+.timetable-event[data-level='M1'] { border-color: #d49a27; background: #fff8df; }
+.timetable-event[data-level='M2'] { border-color: #cf5f72; background: #fff0f2; }
+.timetable-event[data-level='D'] { border-color: #536bb0; background: #eef3ff; }
+.timetable-event.is-disabled { opacity: .55; }
+.timetable-event-state { color: #a34a55; font-size: 9px; font-weight: 700; }
+.timetable-calendar-note { margin: 0; padding: 12px 18px 15px; color: #7c8ba0; font-size: 10px; }
+.timetable-detailed-list { border-top: 1px solid var(--color-border); }
+.timetable-detailed-list > summary { padding: 14px 18px; color: #425570; background: #fbfcfe; font-size: 11px; font-weight: 700; cursor: pointer; }
+.timetable-detailed-list[open] > summary { border-bottom: 1px solid var(--color-border); }
+
+.admin-page .dashboard-page .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.admin-page .dashboard-page .stat { min-height: 120px; padding: 20px 21px; border-radius: 12px; }
+.admin-page .dashboard-page .stat b { font-size: 28px; }
+.admin-page .dashboard-page .stat span { font-size: 11px; }
+.admin-page .dashboard-page .router-panel,
+.admin-page .dashboard-page .recent-panel,
+.admin-page .dashboard-page .quick-panel { border-radius: 12px; }
+.admin-page .dashboard-page .router-panel { padding: 22px 24px; }
+.admin-page .dashboard-page .network-health { min-height: 37px; }
+.admin-page .dashboard-page .quick-panel [data-slot="actions"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.admin-page .dashboard-page .quick-action {
+  position: relative;
+  min-height: 58px;
+  margin: 0;
+  padding: 14px 42px 14px 16px;
+  border: 1px solid #e0e7f1;
+  border-radius: 9px;
+  color: #344762;
+  background: linear-gradient(135deg, #fff, #f8faff);
+  box-shadow: 0 2px 6px #15274608;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.admin-page .dashboard-page .quick-action::after {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  color: var(--color-primary);
+  content: "→";
+  font-size: 16px;
+  transform: translateY(-50%);
+}
+.admin-page .dashboard-page .quick-action:hover {
+  border-color: #b9c9f5;
+  color: #244ac3;
+  background: #f3f6ff;
+  box-shadow: 0 5px 14px #315ee814;
+  transform: translateY(-1px);
+}
+
+.admin-page .sidebar { background: linear-gradient(180deg, #12213d, #0f1c33 72%, #101d36); }
+.admin-page .topbar { min-height: 68px; }
+.admin-page .side-nav a { min-height: 41px; font-size: 12px; }
+.admin-page .side-nav a.is-active { background: linear-gradient(90deg, #315ee83d, #315ee814); }
+
+@media (max-width: 1050px) {
+  .admin-page .dashboard-page .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .timetable-week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .admin-page .content-area { padding: 25px 18px 34px; }
+  .admin-page .dashboard-page .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-page .app-modal { padding: 21px; }
+  .timetable-calendar-heading { align-items: flex-start; flex-direction: column; }
+  .timetable-calendar-controls { justify-content: flex-start; }
+  .timetable-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .admin-page .app-modal > .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-page .app-modal > .form-grid > button[type="submit"] { grid-column: 1; justify-self: stretch; }
+  .admin-page .dashboard-page .stats { gap: 10px; }
+  .admin-page .dashboard-page .stat { min-height: 102px; padding: 15px; }
+  .admin-page .dashboard-page .stat b { font-size: 23px; }
+  .admin-page .dashboard-page .quick-panel [data-slot="actions"] { grid-template-columns: minmax(0, 1fr); }
+  .timetable-week-grid { grid-template-columns: minmax(0, 1fr); }
+}

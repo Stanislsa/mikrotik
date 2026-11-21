@@ -12,6 +12,12 @@ from app.routers.common import event, current_user, admin_only
 admin = APIRouter(prefix="/api/admin/exceptions", tags=["exceptions"])
 
 
+@admin.get("")
+def list_exceptions(_actor: User = Depends(admin_only), db: Session = Depends(get_db)):
+    rows = db.query(AccessException).order_by(AccessException.created_at.desc()).all()
+    return [{"id": x.id, "user_id": x.user_id, "user_matricule": x.user.matricule if x.user else None, "group_id": x.group_id, "group_name": x.group.name if x.group else None, "action": x.action, "valid_from": x.valid_from.isoformat(), "valid_until": x.valid_until.isoformat(), "reason": x.reason, "status": x.status, "created_at": x.created_at.isoformat()} for x in rows]
+
+
 @admin.post("", status_code=201)
 def create_exception(data: AccessExceptionCreate, actor: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Crée une nouvelle exception d'accès."""
@@ -28,13 +34,23 @@ def create_exception(data: AccessExceptionCreate, actor: User = Depends(admin_on
 
 @admin.patch("/{exception_id}")
 def update_exception(exception_id: int, data: AccessExceptionUpdate, actor: User = Depends(admin_only), db: Session = Depends(get_db)):
-    """Modifie une exception (statut uniquement)."""
+    """Modifie les dates, la décision, le motif ou le statut d'une exception."""
     item = db.get(AccessException, exception_id)
     if not item:
         raise HTTPException(404, "Exception introuvable")
-    if data.status not in {"active", "disabled"}:
+    values = data.model_dump(exclude_unset=True)
+    if not values:
+        raise HTTPException(422, "Aucune modification fournie")
+    if values.get("status") not in (None, "active", "disabled"):
         raise HTTPException(422, "Statut invalide")
-    item.status = data.status
-    event(db, "exception_updated", "success", data.status, actor_id=actor.id)
+    if values.get("action") not in (None, "allow", "deny"):
+        raise HTTPException(422, "Action invalide")
+    start = values.get("valid_from", item.valid_from)
+    end = values.get("valid_until", item.valid_until)
+    if start >= end:
+        raise HTTPException(422, "valid_from doit être avant valid_until")
+    for key, value in values.items():
+        setattr(item, key, value)
+    event(db, "exception_updated", "success", ",".join(values), item.user_id, actor.id)
     db.commit()
     return {"id": item.id, "status": item.status}
