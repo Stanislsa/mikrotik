@@ -10,14 +10,19 @@ requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1", "sqlalchemy>=2.0,<3",
   "psycopg[binary]>=3.2,<4", "pydantic-settings>=2.5,<3", "pwdlib[argon2]>=0.2,<1",
-  "itsdangerous>=2.2,<3", "python-multipart>=0.0.12,<1", "httpx>=0.27,<1", "alembic>=1.13,<2"
+  "itsdangerous>=2.2,<3", "python-multipart>=0.0.12,<1", "httpx>=0.27,<1", "alembic>=1.13,<2",
+  "email-validator>=2.0,<3"
 ]
+
+[tool.setuptools]
+include-package-data = true
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["static/*.html", "static/*.js", "static/*.css"]
+app = ["static/*.html", "static/*.js", "static/*.css", "static/**/*"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "httpx>=0.27,<1"]
+

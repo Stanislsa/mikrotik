@@ -7,6 +7,9 @@ from app.routers.academic import update_level, update_program
 from app.models import AccessSession, Group, Level, Program, User
 from app.router_adapter import MockRouterAdapter
 from app.schemas import LevelUpdate, ProgramUpdate
+from app.core.security import assign_role, role_names
+from app.routers.users import update_user
+from app.schemas.user import UserUpdate
 
 
 @pytest.mark.parametrize("scope", ["program", "level"])
@@ -37,3 +40,19 @@ def test_disabling_academic_scope_revokes_active_network_session(db_session, mon
 
     assert session.status == "revoked"
     assert session.network_result == "confirmed_closed"
+
+
+def test_admin_can_change_user_role_and_change_is_audited(db_session):
+    account = User(matricule="ROLE-USER", password_hash="unused", user_type="student", status="active")
+    actor = User(matricule="ROLE-ADMIN", password_hash="unused", user_type="staff", status="active")
+    db_session.add_all([account, actor])
+    db_session.flush()
+    assign_role(db_session, account, "user")
+    assign_role(db_session, actor, "admin")
+    db_session.commit()
+
+    asyncio.run(update_user(account.id, UserUpdate(role="schedule_manager"), actor, db_session))
+    db_session.refresh(account)
+
+    assert role_names(account) == {"schedule_manager"}
+    assert account.session_version == 1

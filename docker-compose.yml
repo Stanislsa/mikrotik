@@ -39,6 +39,14 @@ services:
       BOOTSTRAP_ADMIN_MATRICULE: ${BOOTSTRAP_ADMIN_MATRICULE:-admin}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       ROUTER_MODE: ${ROUTER_MODE:-dry_run}
+      ROUTER_PROTOCOL: ${ROUTER_PROTOCOL:-rest_https}
+      ROUTER_HOST: ${ROUTER_HOST:-}
+      ROUTER_PORT: ${ROUTER_PORT:-443}
+      ROUTER_API_SSL_PORT: ${ROUTER_API_SSL_PORT:-8729}
+      ROUTER_USERNAME: ${ROUTER_USERNAME:-}
+      ROUTER_PASSWORD: ${ROUTER_PASSWORD:-}
+      ROUTER_VERIFY_TLS: ${ROUTER_VERIFY_TLS:-true}
+      ROUTER_TLS_CA_FILE: ${ROUTER_TLS_CA_FILE:-/run/certs/router-ca.crt}
       FREERADIUS_API_TOKEN_FILE: /run/secrets/freeradius_api_token
       RADIUS_TLS_PROXY_IP: 172.30.251.10
       ACCESS_EVENT_RETENTION_DAYS: ${ACCESS_EVENT_RETENTION_DAYS:-0}
@@ -47,6 +55,8 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ${ROUTER_TLS_CA_FILE_SOURCE:-./.secrets/router-ca.crt}:/run/certs/router-ca.crt:ro
     depends_on:
       db:
         condition: service_healthy
@@ -128,8 +138,8 @@ services:
       - radius_lab
       - backend
     ports:
-      - "1812:1812/udp"
-      - "1813:1813/udp"
+      - "${RADIUS_BIND_IP:-127.0.0.1}:1812:1812/udp"
+      - "${RADIUS_BIND_IP:-127.0.0.1}:1813:1813/udp"
 secrets:
   freeradius_api_token:
     file: ${FREERADIUS_API_TOKEN_FILE_SOURCE:-./.secrets/freeradius_api_token}
@@ -145,7 +155,6 @@ volumes:
   postgres_data:
 networks:
   frontend:
-    internal: true
   backend:
     internal: true
   api_proxy:
