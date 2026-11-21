@@ -17,6 +17,8 @@ class Course(Base):
     name: Mapped[str] = mapped_column(String(160))
     session_type: Mapped[str] = mapped_column(String(20), default="course")
     status: Mapped[str] = mapped_column(String(20), default="active")
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id", ondelete="RESTRICT"), nullable=True, index=True)
+    teacher: Mapped["Teacher"] = relationship()
 
 
 class TimetableEntry(Base):
@@ -34,19 +36,21 @@ class TimetableEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id", ondelete="RESTRICT"), nullable=True, index=True)
     weekday: Mapped[int | None] = mapped_column(Integer, nullable=True)  # Monday=0; null for one-off
     specific_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     start_time: Mapped[str] = mapped_column(String(5))
     end_time: Mapped[str] = mapped_column(String(5))
     valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
-    timezone_name: Mapped[str] = mapped_column(String(64), default="Africa/Abidjan")
+    timezone_name: Mapped[str] = mapped_column(String(64), default="Indian/Antananarivo")
     status: Mapped[str] = mapped_column(String(20), default="active", index=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
     course: Mapped[Course] = relationship()
     group: Mapped["Group"] = relationship()
+    room: Mapped["Room | None"] = relationship()
     __table_args__ = (
         CheckConstraint("weekday IS NULL OR weekday BETWEEN 0 AND 6", name="ck_timetable_weekday"),
         CheckConstraint("start_time < end_time", name="ck_timetable_time_order"),

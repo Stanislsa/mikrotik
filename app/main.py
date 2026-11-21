@@ -15,17 +15,7 @@ from app.models.user import User
 from app.adapters import router
 from app.services.session_service import expire_due_sessions
 from app.services.retention_service import purge_old_events
-from app.routers.auth import api as auth_api
-from app.routers.access import api as access_api
-from app.routers.health import api as health_api
-from app.routers.users import admin as users_admin
-from app.routers.academic import admin as academic_admin
-from app.routers.courses import admin as courses_admin
-from app.routers.timetable import admin as timetable_admin
-from app.routers.exceptions import admin as exceptions_admin
-from app.routers.sessions import admin as sessions_admin
-from app.routers.events import admin as events_admin
-from app.routers.dashboard import admin as dashboard_admin
+from app.api import api as public_api, admin as admin_api
 from app.routers.radius import api as radius_api
 
 ROOT = Path(__file__).resolve().parent
@@ -94,7 +84,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key.get_secret_value(), session_cookie="access_session", max_age=8 * 60 * 60, same_site="strict", https_only=settings.app_env == "production")
-for route_group in (auth_api, access_api, health_api, users_admin, academic_admin, courses_admin, timetable_admin, exceptions_admin, sessions_admin, events_admin, dashboard_admin, radius_api):
+for route_group in (public_api, admin_api, radius_api):
     app.include_router(route_group)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
@@ -119,4 +109,17 @@ def portal():
 
 @app.get("/admin")
 def admin_page():
+    return FileResponse(ROOT / "static" / "admin.html")
+
+
+@app.get("/admin/{page}")
+def admin_subpage(page: str):
+    """Sert l'application d'administration pour ses pages avec URL dédiée."""
+    allowed_pages = {
+        "dashboard", "users", "teachers", "rooms", "programs", "levels", "groups",
+        "courses", "timetable", "exceptions", "sessions", "events",
+    }
+    if page not in allowed_pages:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Page d’administration introuvable")
     return FileResponse(ROOT / "static" / "admin.html")

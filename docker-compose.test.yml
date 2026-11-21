@@ -1,0 +1,26 @@
+name: ca_pgtest
+
+services:
+  test-db:
+    image: postgres:16-alpine
+    container_name: ca_pgtest_db
+    environment:
+      POSTGRES_DB: access_control_test
+      POSTGRES_USER: ${PGTEST_USER:-test_user}
+      POSTGRES_PASSWORD: ${PGTEST_PASSWORD:-test_password_change_me}
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${PGTEST_PORT:-55432}:5432"
+    networks:
+      - test_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d access_control_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    restart: "no"
+
+networks:
+  test_network:
+    name: ca_pgtest_network

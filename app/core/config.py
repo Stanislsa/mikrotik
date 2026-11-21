@@ -12,7 +12,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Controle Acces Universite"
     app_env: Literal["development", "test", "production"] = "development"
-    app_timezone: str = "Africa/Abidjan"
+    app_timezone: str = "Indian/Antananarivo"
 
     # Development gets an ephemeral key; production requires an explicit durable key.
     secret_key: SecretStr | None = Field(default=None, repr=False)
@@ -28,9 +28,11 @@ class Settings(BaseSettings):
     router_protocol: Literal["api_ssl", "rest_https"] = "rest_https"
     router_host: str = ""
     router_port: int = Field(default=443, gt=0, le=65535)
+    router_api_ssl_port: int = Field(default=8729, gt=0, le=65535)
     router_username: str = ""
     router_password: SecretStr | None = Field(default=None, repr=False)
     router_verify_tls: bool = True
+    router_tls_ca_file: str = ""
 
     freeradius_api_token: SecretStr | None = Field(default=None, repr=False)
     freeradius_api_token_file: str = Field(default="", repr=False)

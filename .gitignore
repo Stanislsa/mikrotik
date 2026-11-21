@@ -24,6 +24,7 @@ htmlcov/
 *.log
 
 .secrets/
+**/node_modules/
 # Backups and private keys
 backups/
 *.pem

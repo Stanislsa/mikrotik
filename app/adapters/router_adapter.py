@@ -1,12 +1,12 @@
 """
-Adaptateur réseau pour l'intégration MikroTik RouterOS.
+Adaptateurs entre la logique métier et le réseau MikroTik.
 
-Ce module définit une frontière claire entre la logique métier et le réseau.
-Deux modes:
-- dry_run (défaut): aucune commande réelle n'est envoyée
-- mock: simulateur configurable pour les tests sans équipement
-
-L'intégration réelle (API RouterOS, REST API, RADIUS) reste à implémenter.
+Le mode dry_run (par défaut) n'envoie aucune commande réelle. Le mode mock
+simule les réponses sans contacter un équipement. Les adaptateurs REST HTTPS
+et API SSL peuvent vérifier l'état du routeur, lire les sessions HotSpot et
+révoquer une session identifiée. L'autorisation des accès reste portée par
+RADIUS. La compatibilité et le cycle complet doivent être validés sur le
+matériel et la version RouterOS ciblés avant déploiement.
 """
 import asyncio
 import httpx
@@ -14,6 +14,7 @@ from urllib.parse import quote
 from dataclasses import dataclass
 from uuid import uuid4
 from app.core.config import settings
+from app.adapters.routeros_api_ssl import RouterOSApiSslClient, api_ssl_session
 
 
 @dataclass
@@ -99,14 +100,14 @@ class MockRouterAdapter(RouterAdapter):
 class RouterOSRestAdapter(RouterAdapter):
     """RouterOS REST over verified HTTPS. Access grants remain owned by RADIUS."""
 
-    def __init__(self, host: str, port: int, username: str, password: str, verify_tls: bool = True, timeout: float = 3.0):
+    def __init__(self, host: str, port: int, username: str, password: str, verify_tls: bool = True, timeout: float = 3.0, ca_file: str = ""):
         if not verify_tls:
             raise ValueError("RouterOS REST TLS verification is mandatory")
         if not host or "/" in host or "://" in host:
             raise ValueError("ROUTER_HOST must be a hostname or IP without a URL scheme")
         self.base_url = f"https://{host}:{port}/rest"
         self.auth = (username, password)
-        self.verify_tls = verify_tls
+        self.verify_tls = ca_file or verify_tls
         self.timeout = timeout
 
     def _client(self):
@@ -155,24 +156,108 @@ class RouterOSRestAdapter(RouterAdapter):
         still_active = isinstance(active, list) and any(str(item.get(".id")) == reference for item in active)
         return ApplyResult(True, not still_active, None, reference, "router_revocation_confirmed" if not still_active else "router_session_still_active")
 
+
+class RouterOSApiSslAdapter(RouterAdapter):
+    """Native RouterOS API over TLS, suitable for RouterOS 6.49.x and later."""
+
+    def __init__(self, host: str, port: int, username: str, password: str,
+                 verify_tls: bool = True, timeout: float = 3.0, ca_file: str = ""):
+        if not verify_tls:
+            raise ValueError("RouterOS API SSL TLS verification is mandatory")
+        # Reuse the native client validation without opening a network connection.
+        RouterOSApiSslClient(host, port, username, password, ca_file=ca_file, timeout=timeout)
+        self.host = host
+        self.port = port
+        self.username = username
+        self.password = password
+        self.verify_tls = verify_tls
+        self.ca_file = ca_file
+        self.timeout = timeout
+
+    async def health(self) -> dict:
+        async with api_ssl_session(self.host, self.port, self.username, self.password,
+                                   ca_file=self.ca_file, timeout=self.timeout) as client:
+            await client.command("/system/resource/print", ((".proplist", "version,board-name"),))
+        return {"status": "ok", "mode": "real", "protocol": "api_ssl"}
+
+    async def authorize(self, matricule: str, client_ip: str | None = None) -> ApplyResult:
+        return ApplyResult(False, False, None, None, "authorization_owned_by_radius")
+
+    async def active_sessions(self) -> list[dict]:
+        async with api_ssl_session(self.host, self.port, self.username, self.password,
+                                   ca_file=self.ca_file, timeout=self.timeout) as client:
+            return await client.command(
+                "/ip/hotspot/active/print",
+                ((".proplist", ".id,user,address,mac-address"),),
+            )
+
+    async def find_active_session(self, username: str, client_ip: str | None,
+                                  mac_address: str | None) -> str | None:
+        matches = []
+        for item in await self.active_sessions():
+            if item.get("user") != username:
+                continue
+            if client_ip and item.get("address") != client_ip:
+                continue
+            if mac_address and item.get("mac-address", "").upper() != mac_address.upper():
+                continue
+            if item.get(".id"):
+                matches.append(item[".id"])
+        return matches[0] if len(matches) == 1 else None
+
+    async def revoke(self, reference: str | None) -> ApplyResult:
+        if not reference or len(reference) > 80 or any(
+            ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*._-"
+            for ch in reference
+        ):
+            return ApplyResult(False, False, None, reference, "invalid_router_session_reference")
+        async with api_ssl_session(self.host, self.port, self.username, self.password,
+                                   ca_file=self.ca_file, timeout=self.timeout) as client:
+            current = await client.command(
+                "/ip/hotspot/active/print", ((".proplist", ".id"),)
+            )
+            if not any(item.get(".id") == reference for item in current):
+                return ApplyResult(True, True, None, reference, "router_session_already_absent")
+            await client.command("/ip/hotspot/active/remove", ((".id", reference),))
+            active = await client.command(
+                "/ip/hotspot/active/print", ((".proplist", ".id"),)
+            )
+        still_active = any(item.get(".id") == reference for item in active)
+        return ApplyResult(
+            True,
+            not still_active,
+            None,
+            reference,
+            "router_revocation_confirmed" if not still_active else "router_session_still_active",
+        )
+
 def create_router_adapter() -> RouterAdapter:
     """
     Fabrique d'adaptateur selon la configuration ROUTER_MODE.
     
     - mock: retourne MockRouterAdapter avec le scénario configuré
     - dry_run ou autre: retourne RouterAdapter de base (désactivé)
+    - real: utilise API SSL ou REST HTTPS selon ROUTER_PROTOCOL
     """
     if settings.router_mode == "mock":
         return MockRouterAdapter(settings.mock_router_scenario)
     if settings.router_mode == "dry_run":
         return RouterAdapter()
     if settings.router_mode == "real":
-        if settings.router_protocol != "rest_https":
-            raise RuntimeError("Seul ROUTER_PROTOCOL=rest_https est implémenté")
         password = settings.router_password.get_secret_value() if settings.router_password else ""
         if not settings.router_host or not settings.router_username or not password or not settings.router_verify_tls:
             raise RuntimeError("ROUTER_MODE=real exige hôte, identifiant, mot de passe et TLS vérifié")
-        return RouterOSRestAdapter(settings.router_host, settings.router_port, settings.router_username, password, settings.router_verify_tls)
+        if settings.router_protocol == "rest_https":
+            return RouterOSRestAdapter(
+                settings.router_host, settings.router_port, settings.router_username,
+                password, settings.router_verify_tls, ca_file=settings.router_tls_ca_file,
+            )
+        if settings.router_protocol == "api_ssl":
+            return RouterOSApiSslAdapter(
+                settings.router_host, settings.router_api_ssl_port, settings.router_username,
+                password, settings.router_verify_tls, ca_file=settings.router_tls_ca_file,
+            )
+        raise RuntimeError("Protocole RouterOS non pris en charge")
     raise RuntimeError("Mode routeur non pris en charge")
 
 
@@ -211,3 +296,4 @@ async def safe_health(adapter: RouterAdapter) -> dict:
         return await adapter.health()
     except Exception as error:
         return {"status": "unavailable", "mode": settings.router_mode, "error_type": type(error).__name__}
+

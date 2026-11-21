@@ -75,13 +75,13 @@ def test_radius_authentication_and_start_stop_accounting_are_idempotent(db_sessi
     accepted = asyncio.run(radius_module.authenticate(auth_request, db_session))
     assert accepted["control:Auth-Type"]["value"] == "Accept"
     assert accepted["reply:Session-Timeout"]["value"] > 0
-    session = db_session.query(AccessSession).one()
+    session = db_session.query(AccessSession).filter_by(nas_identifier="lab-nas", network_session_id="session-001").one()
     assert session.status == "pending"
 
     start_fields = {
         "User-Name": "STUDENT-1", "NAS-Identifier": "lab-nas", "NAS-IP-Address": "192.0.2.1",
         "Acct-Session-Id": "session-001", "Acct-Status-Type": "Start",
-        "Event-Timestamp": datetime.now(timezone.utc).isoformat(), "Calling-Station-Id": "AA:BB:CC:DD:EE:FF",
+        "Event-Timestamp": datetime.now(timezone.utc).strftime("%b %d %Y %H:%M:%S UTC"), "Calling-Station-Id": "AA:BB:CC:DD:EE:FF",
         "Framed-IP-Address": "192.0.2.10", "Acct-Input-Octets": "10", "Acct-Output-Octets": "20",
     }
     asyncio.run(radius_module.accounting(make_request(start_fields), db_session))
@@ -99,17 +99,17 @@ def test_radius_authentication_and_start_stop_accounting_are_idempotent(db_sessi
 
 
 def test_radius_api_rejects_plain_http_and_untrusted_forwarded_proto(monkeypatch):
-    monkeypatch.setattr(settings, "radius_tls_proxy_ip", "172.30.240.10")
+    monkeypatch.setattr(settings, "radius_tls_proxy_ip", "172.30.250.10")
     request = make_request({})
     scope = dict(request.scope)
     scope["scheme"] = "http"
     scope["headers"] = [(b"x-forwarded-proto", b"https")]
-    scope["client"] = ("172.30.240.11", 443)
+    scope["client"] = ("172.30.250.11", 443)
     request = Request(scope, request.receive)
     with pytest.raises(HTTPException) as error:
         radius_module.require_https(request)
     assert error.value.status_code == 400
 
-    scope["client"] = ("172.30.240.10", 443)
+    scope["client"] = ("172.30.250.10", 443)
     request = Request(scope, request.receive)
     assert radius_module.require_https(request) is None

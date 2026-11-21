@@ -15,7 +15,7 @@ def evaluate_access(db: Session, user: User, now: datetime | None = None) -> dic
     1. Vérifier que le compte et le groupe sont actifs
     2. Rechercher les exceptions temporaires applicables (user ou groupe)
     3. Une exception 'deny' l'emporte toujours sur une exception 'allow'
-    4. Sans exception: refus pour le personnel (politique non définie)
+    4. Sans exception: refus pour le personnel (politique à valider)
     5. Pour les étudiants: recherche d'un créneau horaire actif du groupe
     6. Le créneau doit correspondre au jour/date et à l'heure locale (début inclus, fin exclue)
     
@@ -54,7 +54,7 @@ def evaluate_access(db: Session, user: User, now: datetime | None = None) -> dic
     if allow_exceptions:
         return {"allowed": True, "reason": "temporary_exception_allowed", "period_end": min(allow_exceptions).isoformat()}
 
-    # Politique par défaut: refus pour le personnel (à définir par l'université)
+    # Refus prudent tant que l'établissement n'a pas défini la politique du personnel.
     if user.user_type == "staff":
         return {"allowed": False, "reason": "staff_policy_not_configured", "period_end": None}
     if user.user_type != "student" or user.group_id is None:
@@ -87,11 +87,11 @@ def evaluate_access(db: Session, user: User, now: datetime | None = None) -> dic
                 continue
         elif entry.weekday != local_now.weekday():
             continue
-        # Vérification de l'heure: début inclus, fin exclue
+        # Le créneau est strict : début inclus et fin exclue, sans marge.
         start = time.fromisoformat(entry.start_time)
         end = time.fromisoformat(entry.end_time)
-        local_time = local_now.time().replace(tzinfo=None)
-        if start <= local_time < end:
-            slot_end = datetime.combine(local_now.date(), end, tzinfo=zone)
+        slot_start = datetime.combine(local_now.date(), start, tzinfo=zone)
+        slot_end = datetime.combine(local_now.date(), end, tzinfo=zone)
+        if slot_start <= local_now < slot_end:
             return {"allowed": True, "reason": "valid_timetable_slot", "period_end": slot_end.isoformat(), "course": entry.course.name if entry.course else None}
     return {"allowed": False, "reason": "outside_timetable", "period_end": None}
